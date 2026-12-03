@@ -129,6 +129,18 @@ describe('recurring-credit gateway adapters', () => {
     expect(body.temperature !== undefined && body.top_p !== undefined).toBe(false);
   });
 
+  it('Experiential forwards free-only `:free` ids verbatim and accepts the bare served id', async () => {
+    // Live 2026-12-03: deepseek-v4.1-flash:free answered as model
+    // "deepseek-v4.1-flash" with usage.cost 0. Stripping the suffix would move
+    // the call onto the credit-billed lane.
+    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      ...completion('pong'), model: 'deepseek-v4.1-flash',
+    })));
+    const result = await getProvider('experiential')!.chatCompletion('test-key', [{ role: 'user', content: 'ping' }], 'deepseek-v4.1-flash:free');
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body)).model).toBe('deepseek-v4.1-flash:free');
+    expect(result.choices[0].message.content).toBe('pong');
+  });
+
   it('ElectronHub catches a proxy-error banner split across SSE chunks before yielding content', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValue(stream(['### **Pro', 'xy error (HTTP ', '404 Not Found)**']));
     const output: ChatCompletionChunk[] = [];

@@ -123,7 +123,10 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'inferbase') return 'inferbase::managed-free';
   if (platform === 'simplellm') return 'simplellm::free';
   if (platform === 'electronhub') return normalizedModelId.endsWith(':free') ? 'electronhub::daily-free' : 'electronhub::weekly-credit';
-  if (platform === 'experiential') return 'experiential::monthly-credit';
+  // `<slug>:free` is Experiential's free-only lane (Free core: one shared daily
+  // token allowance, never billed; 429 free_limit_reached past it). Keep it
+  // apart from the credit wallet so exhausting one never benches the other.
+  if (platform === 'experiential') return normalizedModelId.endsWith(':free') ? 'experiential::free-core' : 'experiential::monthly-credit';
   if (platform === 'router9') return 'router9::monthly-credit';
   if (platform === 'septor') return 'septor::daily-free';
   if (platform === 'clod') return 'clod::daily-free';
