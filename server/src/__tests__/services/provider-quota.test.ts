@@ -45,6 +45,8 @@ describe('provider-quota: pool inference', () => {
     expect(inferQuotaPoolKey('electronhub', 'some-model:free')).toBe('electronhub::daily-free');
     expect(inferQuotaPoolKey('experiential', 'glm-5.3')).toBe('experiential::monthly-credit');
     expect(inferQuotaPoolKey('experiential', 'gpt-5.6-sol')).toBe('experiential::monthly-credit');
+    expect(inferQuotaPoolKey('experiential', 'deepseek-v4.1-flash:free')).toBe('experiential::free-core');
+    expect(inferQuotaPoolKey('experiential', 'gpt-6-luna:free')).toBe('experiential::free-core');
     expect(inferQuotaPoolKey('router9', 'minimax/minimax-m3')).toBe('router9::monthly-credit');
     expect(inferQuotaPoolKey('router9', 'another-model')).toBe('router9::monthly-credit');
     expect(inferQuotaPoolKey('septor', 'qwen3-coder-free')).toBe('septor::daily-free');

@@ -33,6 +33,46 @@ Key imports accept `ELECTRONHUB_API_KEY`, `ELECTRON_HUB_API_KEY`,
 `EXPERIENTIAL_API_KEY`, `EXPERIENTIALLABS_API_KEY`,
 `EXPERIENTIAL_LABS_API_KEY`, and `EXPLABS_API_KEY`.
 
+### Experiential free-only routes (`:free`)
+
+Checked 2026-12-03 on a Free-plan account. Appending `:free` to a model id
+selects Experiential's free-only lane. The gateway documents that lane as never
+billed: past the allowance it answers 429 `free_limit_reached`, and on a model
+with no free tier for the account it answers 403 `model_not_granted` with the
+reason. The plain model id, by contrast, draws on credits.
+
+| Model id | Result on 2026-12-03 |
+| --- | --- |
+| `deepseek-v4.1-flash:free` | 200, served as `deepseek-v4.1-flash`, `usage.cost` 0 |
+| `gpt-6-luna:free` | 200, served as `gpt-6-luna`, `usage.cost` 0 |
+| `clef-flash:free` | 403, promotion ended 2026-11-09 |
+| `qwen3.8-27b:free` | 403, no free version |
+
+These Free core models need a card verification on the Experiential
+organization (email verification alone is not enough). They share one daily
+token allowance (1M tokens/day, resetting at 00:00 UTC) with 10 requests and
+250,000 input tokens per minute per model. Leave "Keep going on credits" off
+at https://platform.experientiallabs.ai/credits so the plain ids cannot
+continue on credits either.
+
+`:free` ids are bucketed in their own quota pool, `experiential::free-core`,
+apart from the `experiential::monthly-credit` pool, so exhausting one never
+benches the other. They are not in the catalog; add them per install with
+declarative config (see [install](../install/01-install.md#declarative-startup-config)):
+
+```json
+{
+  "models": [
+    { "platform": "experiential", "modelId": "deepseek-v4.1-flash:free", "displayName": "DeepSeek V4.1 Flash (free)", "rpmLimit": 10, "tpmLimit": 250000, "tpdLimit": 1000000, "contextWindow": 1000000, "fallbackEnabled": true },
+    { "platform": "experiential", "modelId": "gpt-6-luna:free", "displayName": "GPT-6 Luna (free)", "rpmLimit": 10, "tpmLimit": 250000, "tpdLimit": 1000000, "fallbackEnabled": true }
+  ]
+}
+```
+
+The daily 1M-token limit is shared across the Free core models, so the
+per-row `tpdLimit` is an upper bound. The upstream 429 is what actually stops
+the calls.
+
 No provider billing settings are changed by the adapters. They observe shared
 quota pools and provider response headers; they do not invent per-model credit
 or token allowances. Set spend controls with the provider before enabling paid
